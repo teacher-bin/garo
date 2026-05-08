@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>카페 미래 — 음료 주문 키오스크</title>
+  <style>
+    /* ====================================================
+       iOS / iPadOS 26 Liquid Glass Design System
+    ==================================================== */
+    :root {
+      --primary:        #FF6230;
+      --primary-light:  #FF8655;
+      --accent:         #7B61FF;
+      --accent-dark:    #5940E0;
+      --danger:         #FF3B30;
+      --text-1:         #1C1C1E;
+      --text-2:         #636366;
+      --surface:        rgba(255,255,255,0.72);
+      --surface-stroke: rgba(255,255,255,0.55);
+      --sheet-bg:       rgba(242,242,247,0.94);
+      --r-sm: 14px;
+      --r-md: 20px;
+      --r-lg: 26px;
+      --r-xl: 32px;
+      --blur-sm: blur(12px);
+      --blur-md: blur(24px);
+      --blur-lg: blur(40px);
+      --spring: cubic-bezier(0.34,1.56,0.64,1);
+      --ease-out: cubic-bezier(0.16,1,0.3,1);
+    }
+
+    *, *::before, *::after {
+      margin: 0; padding: 0; box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, "Apple SD Gothic Neo", "SF Pro Display", "Helvetica Neue", sans-serif;
+    }
+
+    body {
+      background: linear-gradient(145deg, #1a1a2e 0%, #16213e 40%, #0f3460 70%, #533483 100%);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    /* ── App Shell ── */
+    .app {
+      width: 100%;
+      max-width: 800px;
+      min-height: 100dvh;
+      background: rgba(248,248,253,0.93);
+      backdrop-filter: var(--blur-md);
+      -webkit-backdrop-filter: var(--blur-md);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px 14px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      box-shadow: 0 2px 24px rgba(255,98,48,.28);
+      position: sticky; top: 0; z-index: 90;
+    }
+    .header-icon-btn {
+      width: 44px; height: 44px;
+      background: rgba(255,255,255,.22);
+      border: 1.5px solid rgba(255,255,255,.38);
+      border-radius: var(--r-sm);
+      backdrop-filter: var(--blur-sm);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: #fff; font-size: 20px;
+      transition: transform .2s var(--spring), background .2s;
+    }
+    .header-icon-btn:active { transform: scale(.88); background: rgba(255,255,255,.32); }
+    .header-title { color: #fff; font-size: 19px; font-weight: 700; letter-spacing: -.4px; }
+
+    /* ── Tab Bar ── */
+    .tabs {
+      display: flex;
+      background: rgba(255,255,255,.82);
+      backdrop-filter: var(--blur-sm);
+      border-bottom: 1px solid rgba(0,0,0,.07);
+      position: sticky; top: 72px; z-index: 80;
+    }
+    .tab {
+      flex: 1; padding: 13px 6px;
+      font-size: 14px; font-weight: 500; color: var(--text-2);
+      background: none; border: none; cursor: pointer;
+      position: relative; transition: color .2s;
+    }
+    .tab.active { color: var(--primary); font-weight: 700; }
+    .tab::after {
+      content: ''; position: absolute; bottom: 0; left: 50%;
+      transform: translateX(-50%);
+      height: 3px; width: 0; border-radius: 2px 2px 0 0;
+      background: var(--primary);
+      transition: width .3s var(--spring);
+    }
+    .tab.active::after { width: 56%; }
+
+    /* ── Menu Grid ── */
+    .menu-scroll {
+      flex: 1; overflow-y: auto;
+      padding: 16px 14px 200px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (min-width: 540px) {
+      .menu-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (min-width: 720px) {
+      .menu-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    /* ── Menu Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--surface-stroke);
+      border-radius: var(--r-lg);
+      padding: 16px 10px 14px;
+      cursor: pointer; text-align: center;
+      display: flex; flex-direction: column; align-items: center;
+      box-shadow: 0 4px 18px rgba(0,0,0,.06), inset 0 1px 0 rgba(255,255,255,.85);
+      transition: transform .25s var(--spring), box-shadow .25s;
+      position: relative; overflow: hidden;
+      backdrop-filter: var(--blur-sm);
+    }
+    .card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent);
+    }
+    .card:hover  { transform: translateY(-3px); box-shadow: 0 10px 32px rgba(0,0,0,.10); }
+    .card:active { transform: scale(.94); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+
+    .drink-wrap {
+      width: 96px; height: 96px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 8px;
+    }
+    .drink-art {
+      position: relative; width: 80px; height: 90px;
+      display: flex; flex-direction: column;
+      align-items: center;
+    }
+    /* Generic cup shape via CSS */
+    .cup-body {
+      width: 58px; height: 72px;
+      border-radius: 4px 4px 14px 14px;
+      position: relative; overflow: hidden;
+      box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.4),
+                  0 4px 12px rgba(0,0,0,.18);
+      flex-shrink: 0;
+    }
+    .cup-liquid { position: absolute; inset: 0; }
+    .cup-straw {
+      position: absolute; top: -22px; right: 12px;
+      width: 5px; height: 36px;
+      border-radius: 3px;
+      transform: rotate(8deg);
+    }
+    .cup-lid {
+      width: 66px; height: 10px;
+      border-radius: 8px 8px 2px 2px;
+      margin-bottom: -2px;
+      box-shadow: 0 2px 6px rgba(0,0,0,.12);
+    }
+    .cup-base {
+      width: 44px; height: 5px;
+      border-radius: 0 0 6px 6px;
+      background: rgba(0,0,0,.12);
+      margin-top: -2px;
+    }
+    /* Bubble pearls */
+    .pearls {
+      position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 4px;
+    }
+    .pearl {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: rgba(30,20,10,.6);
+    }
+    /* Foam topping */
+    .foam {
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 18px;
+      background: rgba(255,255,255,.55);
+      border-radius: 4px 4px 0 0;
+    }
+
+    .card-name  { font-size: 13px; font-weight: 600; color: var(--text-1); line-height: 1.3; letter-spacing: -.2px; margin-bottom: 4px; }
+    .card-price { font-size: 13px; font-weight: 700; color: var(--primary); }
+
+    /* ── Bottom Panel ── */
+    .panel {
+      position: fixed; bottom: 0;
+      left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 800px;
+      background: rgba(255,255,255,.88);
+      backdrop-filter: var(--blur-md);
+      border-top: 1px solid rgba(0,0,0,.07);
+      padding: 12px 16px max(20px, env(safe-area-inset-bottom));
+      box-shadow: 0 -8px 32px rgba(0,0,0,.09);
+      z-index: 70;
+    }
+    .panel-row { display: flex; gap: 10px; align-items: stretch; margin-bottom: 10px; }
+    .timer-box {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 8px 16px;
+      background: rgba(255,255,255,.7);
+      border: 1px solid rgba(0,0,0,.07);
+      border-radius: var(--r-sm);
+      min-width: 80px;
+    }
+    .timer-lbl { font-size: 11px; color: var(--text-2); font-weight: 500; }
+    .timer-val { font-size: 28px; font-weight: 800; color: var(--primary); line-height: 1; font-variant-numeric: tabular-nums; }
+    .timer-unit { font-size: 11px; color: var(--text-2); font-weight: 500; }
+    .timer-val.danger { color: var(--danger); }
+    .clear-btn {
+      flex: 1; background: linear-gradient(135deg,#48484A,#2C2C2E);
+      color: #fff; border: none; border-radius: var(--r-sm);
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 3px 12px rgba(0,0,0,.2);
+      transition: transform .2s var(--spring);
+    }
+    .clear-btn:active { transform: scale(.95); }
+    .cart-row {
+      background: rgba(242,242,247,.85);
+      border-radius: var(--r-sm); padding: 10px 14px;
+      min-height: 44px; display: flex; align-items: center;
+      gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+    }
+    .cart-empty { font-size: 14px; color: var(--text-2); font-weight: 500; }
+    .cart-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(255,98,48,.1); border: 1px solid rgba(255,98,48,.2);
+      border-radius: 20px; padding: 5px 10px;
+      font-size: 12px; font-weight: 600; color: var(--primary);
+    }
+    .cart-tag .x { cursor: pointer; font-size: 13px; opacity: .65; }
+    .pay-btn {
+      width: 100%; background: linear-gradient(135deg,#48484A,#2C2C2E);
+      color: #fff; border: none; padding: 16px;
+      border-radius: var(--r-md); font-size: 17px; font-weight: 700;
+      cursor: pointer; letter-spacing: -.3px;
+      box-shadow: 0 4px 18px rgba(0,0,0,.2);
+      transition: transform .2s var(--spring);
+    }
+    .pay-btn:active { transform: scale(.97); }
+
+    /* ── Detail Sheet ── */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.42);
+      backdrop-filter: var(--blur-sm);
+      z-index: 200; display: flex; align-items: center; justify-content: center;
+      padding: 20px 0;
+      opacity: 0; pointer-events: none;
+      transition: opacity .3s ease;
+    }
+    .overlay.open { opacity: 1; pointer-events: all; }
+
+    .sheet {
+      width: calc(100% - 24px); max-width: 800px;
+      background: var(--sheet-bg);
+      backdrop-filter: var(--blur-lg);
+      -webkit-backdrop-filter: var(--blur-lg);
+      border-radius: 28px;
+      max-height: 96dvh; overflow-y: auto;
+      transform: scale(.92) translateY(24px);
+      transition: transform .4s var(--ease-out);
+      -webkit-overflow-scrolling: touch;
+      box-shadow: 0 24px 72px rgba(0,0,0,.28);
+    }
+    .overlay.open .sheet { transform: scale(1) translateY(0); }
+
+    .sheet-handle { width: 38px; height: 5px; background: rgba(0,0,0,.18); border-radius: 3px; margin: 10px auto 0; }
+
+    .sheet-head {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      padding: 14px 20px 8px;
+      gap: 12px;
+    }
+    .sheet-name { font-size: 22px; font-weight: 800; color: var(--text-1); letter-spacing: -.5px; }
+    .sheet-price-base { font-size: 18px; font-weight: 700; color: var(--accent); }
+    .close-btn {
+      width: 32px; height: 32px; flex-shrink: 0;
+      background: rgba(0,0,0,.08); border: none; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 15px; color: var(--text-2);
+      transition: transform .2s var(--spring), background .2s;
+    }
+    .close-btn:active { transform: scale(.88); background: rgba(0,0,0,.15); }
+
+    .sheet-body { padding: 0 18px 24px; }
+    .sheet-top-row { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 16px; }
+
+    .sheet-img {
+      width: 116px; height: 116px; flex-shrink: 0;
+      background: rgba(255,255,255,.82);
+      border: 1px solid rgba(255,255,255,.9);
+      border-radius: 22px;
+      box-shadow: 0 4px 18px rgba(0,0,0,.08);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+
+    .sheet-controls { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+
+    /* Temperature */
+    .temp-row { display: flex; gap: 8px; }
+    .temp-btn {
+      flex: 1; padding: 11px 6px;
+      border-radius: var(--r-sm);
+      border: 1.5px solid rgba(0,0,0,.1);
+      background: rgba(255,255,255,.7);
+      font-size: 14px; font-weight: 600; color: var(--text-2);
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;
+      transition: all .22s var(--spring);
+      backdrop-filter: var(--blur-sm);
+    }
+    .temp-btn:active { transform: scale(.93); }
+    .temp-btn.hot  { background: linear-gradient(135deg,#FF6230,#FF8655); border-color: transparent; color: #fff; box-shadow: 0 4px 14px rgba(255,98,48,.35); }
+    .temp-btn.iced { background: linear-gradient(135deg,#40C8F4,#0A84FF); border-color: transparent; color: #fff; box-shadow: 0 4px 14px rgba(10,132,255,.35); }
+
+    /* Size */
+    .size-row { display: flex; gap: 8px; }
+    .size-btn {
+      flex: 1; padding: 10px 6px;
+      border-radius: var(--r-sm); border: 1.5px solid rgba(0,0,0,.1);
+      background: rgba(255,255,255,.7); font-size: 14px; font-weight: 600;
+      color: var(--text-2); cursor: pointer; text-align: center;
+      transition: all .22s var(--spring); backdrop-filter: var(--blur-sm);
+    }
+    .size-btn:active { transform: scale(.93); }
+    .size-btn.active { background: var(--accent); border-color: transparent; color: #fff; box-shadow: 0 4px 14px rgba(123,97,255,.35); }
+
+    /* Quantity */
+    .qty-row { display: flex; align-items: center; gap: 14px; }
+    .qty-btn {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: rgba(255,255,255,.8); border: 1.5px solid rgba(0,0,0,.1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; color: var(--text-1); cursor: pointer;
+      transition: transform .2s var(--spring), background .15s;
+    }
+    .qty-btn:active { transform: scale(.85); background: rgba(0,0,0,.1); }
+    .qty-num { font-size: 20px; font-weight: 700; min-width: 26px; text-align: center; font-variant-numeric: tabular-nums; }
+
+    /* Option Card */
+    .opt-card {
+      background: rgba(255,255,255,.72);
+      border: 1px solid rgba(255,255,255,.85);
+      border-radius: var(--r-md); padding: 14px 14px 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.04);
+      backdrop-filter: var(--blur-sm);
+    }
+    .opt-title { font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 11px; letter-spacing: .2px; }
+
+    /* Cup */
+    .cup-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; }
+    .cup-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      padding: 22px 10px 18px; border-radius: var(--r-md);
+      border: 2px solid rgba(0,0,0,.08);
+      background: rgba(242,242,247,.75); cursor: pointer;
+      transition: all .22s var(--spring);
+      box-shadow: 0 2px 10px rgba(0,0,0,.05);
+    }
+    .cup-btn:active { transform: scale(.93); }
+    .cup-btn.active {
+      background: rgba(123,97,255,.11); border-color: var(--accent);
+      box-shadow: 0 4px 18px rgba(123,97,255,.22);
+    }
+    .cup-ico { font-size: 52px; line-height: 1; }
+    .cup-lbl { font-size: 16px; font-weight: 700; color: var(--text-2); text-align: center; line-height: 1.3; }
+    .cup-lbl-sub {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: linear-gradient(135deg, #34C759, #30B050);
+      color: #fff; font-size: 12px; font-weight: 700;
+      padding: 4px 10px; border-radius: 20px;
+      box-shadow: 0 2px 8px rgba(52,199,89,.35);
+      letter-spacing: -.1px;
+    }
+    .cup-btn.active .cup-lbl { color: var(--accent); }
+
+    /* Bean */
+    .bean-row { display: flex; gap: 8px; }
+    .bean-btn {
+      flex: 1; padding: 10px 6px; border-radius: var(--r-sm);
+      border: 1.5px solid rgba(0,0,0,.08);
+      background: rgba(242,242,247,.75); cursor: pointer; text-align: center;
+      transition: all .22s var(--spring);
+    }
+    .bean-btn:active { transform: scale(.93); }
+    .bean-btn.active { background: var(--accent); border-color: transparent; }
+    .bean-nm { font-size: 12px; font-weight: 700; color: var(--text-1); margin-bottom: 2px; }
+    .bean-pr { font-size: 11px; color: var(--text-2); font-weight: 500; }
+    .bean-btn.active .bean-nm,
+    .bean-btn.active .bean-pr { color: #fff; }
+
+    /* Expand row */
+    .expand-row {
+      display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+    }
+    .expand-info { display: flex; flex-direction: column; }
+    .expand-name { font-size: 15px; font-weight: 600; color: var(--text-1); }
+    .expand-sub  { font-size: 13px; color: var(--text-2); }
+    .plus-circle {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: rgba(0,0,0,.07);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; color: var(--primary);
+      transition: transform .2s var(--spring);
+    }
+    .expand-row:active .plus-circle { transform: scale(.88) rotate(45deg); }
+
+    /* Total */
+    .total-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(255,255,255,.72); border: 1px solid rgba(255,255,255,.85);
+      border-radius: var(--r-md); padding: 14px 16px; margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.04);
+    }
+    .total-lbl { font-size: 13px; color: var(--text-2); }
+    .total-amt { font-size: 22px; font-weight: 800; letter-spacing: -.5px; color: var(--text-1); }
+
+    /* Action buttons */
+    .act-row { display: flex; gap: 10px; }
+    .btn-cart {
+      flex: 1; background: linear-gradient(135deg,#2C2C2E,#1C1C1E);
+      color: #fff; border: none; padding: 16px; border-radius: var(--r-md);
+      font-size: 15px; font-weight: 700; cursor: pointer; letter-spacing: -.3px;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      box-shadow: 0 4px 14px rgba(0,0,0,.22);
+      transition: transform .22s var(--spring);
+    }
+    .btn-cart:active { transform: scale(.96); }
+    .btn-order {
+      flex: 2; background: linear-gradient(135deg,var(--accent),var(--accent-dark));
+      color: #fff; border: none; padding: 16px; border-radius: var(--r-md);
+      font-size: 15px; font-weight: 700; cursor: pointer; letter-spacing: -.3px;
+      box-shadow: 0 4px 18px rgba(123,97,255,.38);
+      transition: transform .22s var(--spring);
+    }
+    .btn-order:active { transform: scale(.96); }
+
+    /* ── Checkout Dialog ── */
+    .pay-overlay {
+      position: fixed; inset: 0; z-index: 300;
+      background: rgba(0,0,0,.5); backdrop-filter: var(--blur-md);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity .3s;
+    }
+    .pay-overlay.open { opacity: 1; pointer-events: all; }
+    .pay-dialog {
+      background: rgba(255,255,255,.96);
+      backdrop-filter: var(--blur-lg); border-radius: 28px;
+      padding: 30px 26px 24px; width: 90%; max-width: 380px;
+      text-align: center;
+      transform: scale(.86) translateY(20px);
+      transition: transform .38s var(--spring);
+      box-shadow: 0 24px 64px rgba(0,0,0,.28);
+    }
+    .pay-overlay.open .pay-dialog { transform: scale(1) translateY(0); }
+    .pay-ico {
+      width: 80px; height: 80px; margin: 0 auto 14px;
+      background: linear-gradient(135deg, #1B8A4A, #34C759);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px;
+      box-shadow: 0 6px 24px rgba(52,199,89,.38);
+    }
+    .pay-ttl  {
+      font-size: 20px; font-weight: 800; color: var(--text-1);
+      margin-bottom: 4px; letter-spacing: -.5px; line-height: 1.35;
+    }
+    .pay-list {
+      text-align: left; background: rgba(242,242,247,.8);
+      border-radius: 16px; padding: 10px 14px; margin: 14px 0;
+    }
+    .pay-item { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; color: var(--text-2); }
+    .pay-amt  {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: linear-gradient(135deg, #1B8A4A, #34C759);
+      color: #fff; font-size: 20px; font-weight: 800;
+      padding: 10px 22px; border-radius: 24px; letter-spacing: -.3px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 16px rgba(52,199,89,.35);
+    }
+    .pay-ok {
+      width: 100%; background: linear-gradient(135deg, #1B8A4A, #34C759);
+      color: #fff; border: none; padding: 15px; border-radius: 16px;
+      font-size: 16px; font-weight: 700; cursor: pointer; margin-bottom: 9px;
+      box-shadow: 0 4px 16px rgba(52,199,89,.38); transition: transform .2s var(--spring);
+    }
+    .pay-ok:active { transform: scale(.97); }
+    .pay-cancel {
+      width: 100%; background: rgba(0,0,0,.07); color: var(--text-1);
+      border: none; padding: 13px; border-radius: 16px;
+      font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s;
+    }
+    .pay-cancel:active { background: rgba(0,0,0,.13); }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; top: 82px; left: 50%;
+      transform: translateX(-50%) translateY(-14px);
+      background: rgba(28,28,30,.9); color: #fff;
+      padding: 10px 20px; border-radius: 20px;
+      font-size: 14px; font-weight: 600;
+      z-index: 500; pointer-events: none;
+      opacity: 0; white-space: nowrap;
+      transition: opacity .28s, transform .28s var(--spring);
+      backdrop-filter: var(--blur-sm);
+      box-shadow: 0 4px 16px rgba(0,0,0,.22);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── Tab Fade ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .grid-fade { animation: fadeUp .28s ease; }
+
+    /* ── Ripple ── */
+    .ripple {
+      position: absolute; border-radius: 50%;
+      background: rgba(255,255,255,.35);
+      transform: scale(0); pointer-events: none;
+      animation: rpl .55s linear forwards;
+    }
+    @keyframes rpl { to { transform: scale(5); opacity: 0; } }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Header -->
+  <header class="header">
+    <button class="header-icon-btn" onclick="goHome()" aria-label="홈">🏠</button>
+    <span class="header-title">카페 미래</span>
+    <button class="header-icon-btn" aria-label="설정">⚙️</button>
+  </header>
+
+  <!-- Tabs -->
+  <nav class="tabs" id="tabBar">
+    <button class="tab active" onclick="switchTab(0,this)">시즌 메뉴</button>
+    <button class="tab" onclick="switchTab(1,this)">커피(HOT)</button>
+    <button class="tab" onclick="switchTab(2,this)">커피(ICE)</button>
+  </nav>
+
+  <!-- Menu Grid -->
+  <div class="menu-scroll">
+    <div class="menu-grid grid-fade" id="menuGrid"></div>
+  </div>
+
+  <!-- Bottom Panel -->
+  <div class="panel">
+    <div class="panel-row">
+      <div class="timer-box">
+        <span class="timer-lbl">남은시간</span>
+        <span class="timer-val" id="timerVal">60</span>
+        <span class="timer-unit">초</span>
+      </div>
+      <button class="clear-btn" onclick="clearCart()">전체삭제</button>
+    </div>
+    <div class="cart-row" id="cartRow">
+      <span class="cart-empty">선택한 상품</span>
+    </div>
+    <button class="pay-btn" onclick="openPayDialog()">결제하기</button>
+  </div>
+
+</div><!-- /app -->
+
+<!-- Detail Sheet -->
+<div class="overlay" id="overlay" onclick="overlayTap(event)">
+  <div class="sheet" id="sheet">
+    <div class="sheet-handle"></div>
+
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-name" id="sName"></div>
+        <div class="sheet-price-base" id="sPriceBase"></div>
+      </div>
+      <button class="close-btn" onclick="closeSheet()">✕</button>
+    </div>
+
+    <div class="sheet-body">
+      <div class="sheet-top-row">
+        <!-- Drink preview -->
+        <div class="sheet-img" id="sImg"></div>
+
+        <div class="sheet-controls">
+          <!-- Temperature -->
+          <div class="temp-row" id="tempRow">
+            <button class="temp-btn" id="btnHot"  onclick="setTemp('hot')">🔥 HOT</button>
+            <button class="temp-btn iced" id="btnIced" onclick="setTemp('iced')">❄️ ICED</button>
+          </div>
+
+          <!-- Size -->
+          <div class="size-row">
+            <button class="size-btn" onclick="setSize('S',this)">S</button>
+            <button class="size-btn active" onclick="setSize('R',this)">R</button>
+            <button class="size-btn" onclick="setSize('L',this)">L</button>
+          </div>
+
+          <!-- Quantity -->
+          <div class="qty-row">
+            <button class="qty-btn" onclick="changeQty(-1)">−</button>
+            <span class="qty-num" id="qtyNum">1</span>
+            <button class="qty-btn" onclick="changeQty(1)">＋</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cup -->
+      <div class="opt-card">
+        <div class="opt-title">컵 선택</div>
+        <div class="cup-grid">
+          <button class="cup-btn active" onclick="setCup(0,this)">
+            <span class="cup-ico">🥤</span>
+            <span class="cup-lbl">일회용컵</span>
+          </button>
+          <button class="cup-btn" onclick="setCup(1,this)">
+            <span class="cup-ico">♻️</span>
+            <span class="cup-lbl">내 컵 사용하기</span>
+            <span class="cup-lbl-sub">🏷️ 10% 할인 적용</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bean (coffee only) -->
+      <div class="opt-card" id="beanCard">
+        <div class="opt-title">원두 선택</div>
+        <div class="bean-row">
+          <button class="bean-btn active" onclick="setBean(0,this)">
+            <div class="bean-nm">ESPRESSO</div><div class="bean-pr">+0원</div>
+          </button>
+          <button class="bean-btn" onclick="setBean(1,this)">
+            <div class="bean-nm">ETHIOPIA</div><div class="bean-pr">+0원</div>
+          </button>
+          <button class="bean-btn" onclick="setBean(2,this)">
+            <div class="bean-nm">DECAF</div><div class="bean-pr">+300원</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Total -->
+      <div class="total-bar">
+        <span class="total-lbl">총 금액 (제품가격+옵션가격)</span>
+        <span class="total-amt" id="totalAmt">0원</span>
+      </div>
+
+      <!-- CTA -->
+      <div class="act-row">
+        <button class="btn-cart"  onclick="addCart()">🛒 담기</button>
+        <button class="btn-order" onclick="orderNow()">바로 주문하기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pay Dialog -->
+<div class="pay-overlay" id="payOverlay">
+  <div class="pay-dialog">
+    <div class="pay-ico">🌿</div>
+    <div class="pay-ttl">탄소중립을 실천하시겠습니까?</div>
+    <div class="pay-list" id="payList"></div>
+    <div class="pay-amt" id="payAmt">♻️ 내 컵 사용하기</div>
+    <button class="pay-ok" onclick="confirmPay()">실천 완료</button>
+    <button class="pay-cancel" onclick="closePay()">취소</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toastEl"></div>
+
+<!-- ============================================================
+     JavaScript
+============================================================ -->
+<script>
+/* ── Drink visual builder ──────────────────────────────────── */
+const drinkStyles = {
+  // id → { top, bottom, foam?, pearl?, straw color }
+  1:  { top:'#FFDE6A', bottom:'#FFA826', straw:'#E06000' },
+  2:  { top:'#E8C9A0', bottom:'#8B5E3C', foam:true, straw:'#6B3A1F' },
+  3:  { top:'#FFE066', bottom:'#FF9A3C', straw:'#D17000' },
+  4:  { top:'#FF6B8A', bottom:'#C2185B', straw:'#8B0040' },
+  5:  { top:'#FF8FAB', bottom:'#F06292', foam:true, straw:'#C2185B' },
+  6:  { top:'#4E342E', bottom:'#1A0000', pearl:true, straw:'#1A0000' },
+  7:  { top:'#5D3B1E', bottom:'#1A0000', foam:true, straw:'#1A0000' },
+  10: { top:'#6D4C41', bottom:'#3E2723', foam:true, straw:'#3E2723' },
+  11: { top:'#D7CCC8', bottom:'#5D4037', foam:true, straw:'#4E342E' },
+  12: { top:'#FFECB3', bottom:'#795548', foam:true, straw:'#5D4037' },
+  13: { top:'#FFF9C4', bottom:'#8D6E63', foam:true, straw:'#6D4C41' },
+  14: { top:'#FFCC80', bottom:'#6D4C41', straw:'#4E342E' },
+  15: { top:'#A1887F', bottom:'#3E2723', straw:'#1A0000' },
+  20: { top:'#B3E5FC', bottom:'#4E342E', straw:'#1565C0' },
+  21: { top:'#E3F2FD', bottom:'#5D4037', straw:'#1565C0' },
+  22: { top:'#FFF9C4', bottom:'#4E342E', straw:'#0D47A1' },
+  23: { top:'#FFCC80', bottom:'#4E342E', straw:'#E65100' },
+  24: { top:'#78909C', bottom:'#263238', straw:'#37474F' },
+  25: { top:'#F8BBD0', bottom:'#4A148C', straw:'#880E4F' },
+};
+
+function makeDrinkArt(id) {
+  const s = drinkStyles[id] || { top:'#B0BEC5', bottom:'#607D8B', straw:'#455A64' };
+  return `
+    <div style="position:relative;width:70px;height:90px;display:flex;flex-direction:column;align-items:center;">
+      ${s.straw ? `<div style="position:absolute;top:-16px;right:10px;width:5px;height:34px;border-radius:3px;background:${s.straw};transform:rotate(8deg);z-index:2;"></div>` : ''}
+      <div style="width:62px;height:10px;background:rgba(200,200,200,.35);border-radius:9px 9px 2px 2px;margin-bottom:-1px;border:1px solid rgba(255,255,255,.5);"></div>
+      <div style="width:58px;height:72px;border-radius:4px 4px 14px 14px;overflow:hidden;position:relative;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35),0 4px 14px rgba(0,0,0,.2);">
+        <div style="position:absolute;inset:0;background:linear-gradient(175deg,${s.top} 0%,${s.bottom} 100%);"></div>
+        ${s.foam ? `<div style="position:absolute;top:0;left:0;right:0;height:17px;background:rgba(255,255,255,.52);border-radius:4px 4px 0 0;"></div>` : ''}
+        ${s.pearl ? `<div style="position:absolute;bottom:7px;left:50%;transform:translateX(-50%);display:flex;gap:4px;"><div style="width:8px;height:8px;border-radius:50%;background:rgba(20,10,5,.65);"></div><div style="width:8px;height:8px;border-radius:50%;background:rgba(20,10,5,.65);"></div><div style="width:8px;height:8px;border-radius:50%;background:rgba(20,10,5,.65);"></div></div>` : ''}
+        <div style="position:absolute;top:0;left:0;bottom:0;width:12px;background:linear-gradient(90deg,rgba(255,255,255,.18),transparent);"></div>
+      </div>
+      <div style="width:44px;height:5px;border-radius:0 0 6px 6px;background:rgba(0,0,0,.12);margin-top:-1px;"></div>
+    </div>`;
+}
+
+/* ── Menu Data ────────────────────────────────────────────── */
+const MENUS = {
+  0: [
+    { id:1,  name:'골드망고 스무디',    price:4000, coffee:false },
+    { id:2,  name:'코코넛 커피 스무디', price:4800, coffee:true  },
+    { id:3,  name:'망고 코코넛 주스',   price:3800, coffee:false },
+    { id:4,  name:'망고 히비스커스티',  price:5800, coffee:false },
+    { id:5,  name:'딸기 쿠키 프라페',   price:4900, coffee:false },
+    { id:6,  name:'흑당 버블 라떼',     price:4800, coffee:true  },
+    { id:7,  name:'흑당 라떼',          price:5000, coffee:true  },
+  ],
+  1: [
+    { id:10, name:'아메리카노',      price:4500, coffee:true },
+    { id:11, name:'카페 라떼',       price:5000, coffee:true },
+    { id:12, name:'카푸치노',        price:5500, coffee:true },
+    { id:13, name:'바닐라 라떼',     price:5500, coffee:true },
+    { id:14, name:'카라멜 마키아토', price:6000, coffee:true },
+    { id:15, name:'에스프레소',      price:4000, coffee:true },
+  ],
+  2: [
+    { id:20, name:'아이스 아메리카노',     price:4500, coffee:true },
+    { id:21, name:'아이스 카페 라떼',      price:5000, coffee:true },
+    { id:22, name:'아이스 바닐라 라떼',    price:5500, coffee:true },
+    { id:23, name:'아이스 카라멜 마키아토',price:6000, coffee:true },
+    { id:24, name:'콜드브루',              price:5500, coffee:true },
+    { id:25, name:'돌체 라떼',             price:6000, coffee:true },
+  ]
+};
+
+/* ── State ────────────────────────────────────────────────── */
+let curTab  = 0;
+let curItem = null;
+let selTemp = 'iced';
+let selSize = 'R';
+let qty     = 1;
+let beanExtra = 0;
+let cupDiscount = false;
+let cart    = [];
+let timerLeft = 60;
+let timerID;
+
+/* ── Render Grid ──────────────────────────────────────────── */
+function renderGrid(tab) {
+  const grid = document.getElementById('menuGrid');
+  grid.innerHTML = '';
+  grid.className = 'menu-grid';
+  void grid.offsetWidth;
+  grid.className = 'menu-grid grid-fade';
+
+  MENUS[tab].forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="drink-wrap">${makeDrinkArt(item.id)}</div>
+      <div class="card-name">${item.name}</div>
+      <div class="card-price">${item.price.toLocaleString()}원</div>`;
+    card.addEventListener('click', () => openSheet(item));
+    card.addEventListener('mousedown', ripple);
+    card.addEventListener('touchstart', ripple, {passive:true});
+    grid.appendChild(card);
+  });
+}
+
+/* ── Tab Switch ───────────────────────────────────────────── */
+function switchTab(idx, el) {
+  curTab = idx;
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', i===idx));
+  renderGrid(idx);
+}
+
+/* ── Sheet ────────────────────────────────────────────────── */
+function openSheet(item) {
+  curItem   = item;
+  selTemp   = 'iced';
+  selSize   = 'R';
+  qty       = 1;
+  beanExtra    = 0;
+  cupDiscount  = false;
+
+  document.getElementById('sName').textContent     = item.name;
+  document.getElementById('sPriceBase').textContent = `${item.price.toLocaleString()}원`;
+  document.getElementById('sImg').innerHTML = makeDrinkArt(item.id);
+  document.getElementById('qtyNum').textContent = '1';
+
+  // reset temp
+  document.getElementById('btnHot').className  = 'temp-btn';
+  document.getElementById('btnIced').className = 'temp-btn iced';
+
+  // reset size
+  document.querySelectorAll('.size-btn').forEach((b,i) => b.classList.toggle('active', i===1));
+
+  // reset cup
+  document.querySelectorAll('.cup-btn').forEach((b,i) => b.classList.toggle('active', i===0));
+
+  // bean visibility
+  document.getElementById('beanCard').style.display = item.coffee ? '' : 'none';
+  if (item.coffee) document.querySelectorAll('.bean-btn').forEach((b,i) => b.classList.toggle('active', i===0));
+
+  recalc();
+  document.getElementById('overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeSheet() {
+  document.getElementById('overlay').classList.remove('open');
+  document.body.style.overflow = '';
+  curItem = null;
+}
+
+function overlayTap(e) {
+  if (e.target === document.getElementById('overlay')) closeSheet();
+}
+
+/* ── Option Handlers ──────────────────────────────────────── */
+function setTemp(t) {
+  selTemp = t;
+  document.getElementById('btnHot').className  = t==='hot'  ? 'temp-btn hot'  : 'temp-btn';
+  document.getElementById('btnIced').className = t==='iced' ? 'temp-btn iced' : 'temp-btn';
+}
+
+function setSize(s, el) {
+  selSize = s;
+  document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function changeQty(d) {
+  qty = Math.max(1, Math.min(10, qty + d));
+  document.getElementById('qtyNum').textContent = qty;
+  recalc();
+}
+
+function setCup(i, el) {
+  document.querySelectorAll('.cup-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  cupDiscount = (i === 1);
+  recalc();
+}
+
+function setBean(i, el) {
+  document.querySelectorAll('.bean-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  beanExtra = i===2 ? 300 : 0;
+  recalc();
+}
+
+function recalc() {
+  if (!curItem) return;
+  const base  = (curItem.price + beanExtra) * qty;
+  const total = cupDiscount ? Math.round(base * 0.9) : base;
+  document.getElementById('totalAmt').textContent = `${total.toLocaleString()}원`;
+}
+
+/* ── Cart ─────────────────────────────────────────────────── */
+function buildCartItem() {
+  return {
+    uid:   Date.now() + Math.random(),
+    id:    curItem.id,
+    name:  curItem.name,
+    price: (() => { const b = (curItem.price + beanExtra) * qty; return cupDiscount ? Math.round(b * 0.9) : b; })(),
+    temp:  selTemp,
+    size:  selSize,
+    qty,
+  };
+}
+
+function addCart() {
+  if (!curItem) return;
+  cart.push(buildCartItem());
+  renderCart();
+  closeSheet();
+  toast(`🛒 ${curItem.name} 담겼습니다!`);
+  resetTimer();
+}
+
+function orderNow() {
+  if (!curItem) return;
+  cart.push(buildCartItem());
+  renderCart();
+  closeSheet();
+  setTimeout(openPayDialog, 320);
+}
+
+function renderCart() {
+  const row = document.getElementById('cartRow');
+  if (!cart.length) {
+    row.innerHTML = '<span class="cart-empty">선택한 상품</span>';
+    return;
+  }
+  row.innerHTML = cart.map(c => `
+    <div class="cart-tag">
+      ${c.name}
+      <span class="x" onclick="removeCart('${c.uid}')">✕</span>
+    </div>`).join('');
+}
+
+function removeCart(uid) {
+  cart = cart.filter(c => String(c.uid) !== String(uid));
+  renderCart();
+}
+
+function clearCart() {
+  if (!cart.length) { toast('선택된 상품이 없습니다'); return; }
+  cart = [];
+  renderCart();
+  toast('전체 삭제되었습니다');
+  resetTimer();
+}
+
+/* ── Pay Dialog ───────────────────────────────────────────── */
+function openPayDialog() {
+  if (!cart.length) { toast('선택된 상품이 없습니다'); return; }
+  const total = cart.reduce((s,c) => s + c.price, 0);
+  document.getElementById('payList').innerHTML = cart.map(c =>
+    `<div class="pay-item"><span>${c.name} × ${c.qty}</span><span>${c.price.toLocaleString()}원</span></div>`
+  ).join('');
+  // pay-amt는 고정 문구("내 컵 사용하기")로 표시 — 금액은 pay-list에만 노출
+  document.getElementById('payOverlay').classList.add('open');
+}
+
+function closePay() {
+  document.getElementById('payOverlay').classList.remove('open');
+}
+
+function confirmPay() {
+  closePay();
+  cart = [];
+  renderCart();
+  toast('✅ 주문이 완료되었습니다! 곧 준비됩니다.');
+  resetTimer();
+}
+
+/* ── Home ─────────────────────────────────────────────────── */
+function goHome() {
+  closeSheet();
+  switchTab(0, document.querySelectorAll('.tab')[0]);
+  document.querySelector('.menu-scroll').scrollTop = 0;
+}
+
+/* ── Timer ────────────────────────────────────────────────── */
+function startTimer() {
+  timerID = setInterval(() => {
+    timerLeft--;
+    const el = document.getElementById('timerVal');
+    el.textContent = timerLeft;
+    el.className = timerLeft <= 10 ? 'timer-val danger' : 'timer-val';
+    if (timerLeft <= 0) {
+      clearCart();
+      resetTimer();
+      toast('⏰ 시간 초과로 초기화되었습니다');
+    }
+  }, 1000);
+}
+
+function resetTimer() {
+  timerLeft = 60;
+  document.getElementById('timerVal').textContent = '60';
+  document.getElementById('timerVal').className = 'timer-val';
+}
+
+/* ── Toast ────────────────────────────────────────────────── */
+function toast(msg) {
+  const el = document.getElementById('toastEl');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+/* ── Ripple ───────────────────────────────────────────────── */
+function ripple(e) {
+  const el = e.currentTarget;
+  const rect = el.getBoundingClientRect();
+  const src  = e.touches ? e.touches[0] : e;
+  const x = src.clientX - rect.left;
+  const y = src.clientY - rect.top;
+  const size = Math.max(rect.width, rect.height);
+  const rpl  = document.createElement('span');
+  rpl.className = 'ripple';
+  Object.assign(rpl.style, {
+    width: size+'px', height: size+'px',
+    left: (x-size/2)+'px', top: (y-size/2)+'px'
+  });
+  el.style.position = 'relative';
+  el.style.overflow = 'hidden';
+  el.appendChild(rpl);
+  rpl.addEventListener('animationend', () => rpl.remove());
+}
+
+/* ── Boot ─────────────────────────────────────────────────── */
+renderGrid(0);
+startTimer();
+</script>
+</body>
+</html>
